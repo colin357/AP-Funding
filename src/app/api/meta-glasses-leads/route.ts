@@ -51,11 +51,16 @@ export async function POST(request: NextRequest) {
         `Follow up ASAP!`,
       ].join("\n");
 
-      await client.messages.create({
-        body: messageBody,
-        from: fromNumber,
-        to: toNumber,
-      });
+      try {
+        await client.messages.create({
+          body: messageBody,
+          from: fromNumber,
+          to: toNumber,
+        });
+      } catch (smsError) {
+        // An SMS failure must never stop the lead reaching the CRM.
+        console.error("SMS notification failed:", smsError);
+      }
     } else {
       console.warn(
         "Twilio credentials not configured. SMS notification skipped."
@@ -75,7 +80,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      await fetch("https://services.leadconnectorhq.com/hooks/8fXIfEtviATXY6g4R9f9/webhook-trigger/a4c9a9e6-d0fe-431f-9231-4fed74fcf740", {
+      const webhookRes = await fetch("https://services.leadconnectorhq.com/hooks/8fXIfEtviATXY6g4R9f9/webhook-trigger/a4c9a9e6-d0fe-431f-9231-4fed74fcf740", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -93,8 +98,16 @@ export async function POST(request: NextRequest) {
           maxAdvance,
         }),
       });
+      if (!webhookRes.ok) {
+        throw new Error(`Webhook responded ${webhookRes.status}`);
+      }
     } catch (webhookError) {
       console.error("Failed to send Meta glasses lead to LeadConnector:", webhookError);
+      // Tell the browser so it does not count a Lead that never arrived.
+      return NextResponse.json(
+        { error: "Failed to deliver lead" },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({ success: true });

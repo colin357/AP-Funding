@@ -1,5 +1,6 @@
 "use client";
 
+import { submitLead } from "@/lib/metaPixel";
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { calculateEstimate, LeadData, EstimateResult } from "@/lib/estimateCalculator";
 
@@ -210,21 +211,11 @@ export default function Chatbot({ isOpen, setIsOpen }: ChatbotProps) {
 
       const estimate = calculateEstimate(finalData);
 
-      // Send lead to API
-      fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      submitLead("/api/leads", {
           ...finalData,
           estimateLow: estimate.low,
           estimateHigh: estimate.high,
-        }),
-      }).catch(console.error);
-
-      // Meta Pixel Lead event
-      if (typeof window !== "undefined" && (window as any).fbq) {
-        (window as any).fbq("track", "Lead");
-      }
+        });
 
       addBotEstimate(
         `Based on the details you've shared, here's your estimated cash advance:`,

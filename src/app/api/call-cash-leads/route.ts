@@ -56,11 +56,16 @@ export async function POST(request: NextRequest) {
         `Follow up ASAP!`,
       ].join("\n");
 
-      await client.messages.create({
-        body: messageBody,
-        from: fromNumber,
-        to: toNumber,
-      });
+      try {
+        await client.messages.create({
+          body: messageBody,
+          from: fromNumber,
+          to: toNumber,
+        });
+      } catch (smsError) {
+        // An SMS failure must never stop the lead reaching the CRM.
+        console.error("SMS notification failed:", smsError);
+      }
     } else {
       console.warn(
         "Twilio credentials not configured. SMS notification skipped."
@@ -80,9 +85,9 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Send lead data to Zapier webhook
+    // Send lead data to the GHL (LeadConnector) inbound webhook
     try {
-      await fetch("https://hooks.zapier.com/hooks/catch/17690982/u0uhrm5/", {
+      const webhookRes = await fetch("https://services.leadconnectorhq.com/hooks/8fXIfEtviATXY6g4R9f9/webhook-trigger/e8473825-ef88-4ee1-951b-c0e3ff21b4e7", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -102,8 +107,16 @@ export async function POST(request: NextRequest) {
           estimateHigh,
         }),
       });
-    } catch (zapierError) {
-      console.error("Failed to send Call Cash lead to Zapier:", zapierError);
+      if (!webhookRes.ok) {
+        throw new Error(`Webhook responded ${webhookRes.status}`);
+      }
+    } catch (webhookError) {
+      console.error("Failed to send Call Cash lead to GHL:", webhookError);
+      // Tell the browser so it does not count a Lead that never arrived.
+      return NextResponse.json(
+        { error: "Failed to deliver lead" },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({ success: true });

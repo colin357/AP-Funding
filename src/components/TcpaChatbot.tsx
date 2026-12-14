@@ -1,5 +1,6 @@
 "use client";
 
+import { submitLead } from "@/lib/metaPixel";
 import { useState, useRef, useEffect, FormEvent } from "react";
 import {
   calculateTcpaEstimate,
@@ -305,20 +306,11 @@ export default function TcpaChatbot({ isOpen, setIsOpen }: TcpaChatbotProps) {
 
       const estimate = calculateTcpaEstimate(finalData);
 
-      fetch("/api/tcpa-leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      submitLead("/api/tcpa-leads", {
           ...finalData,
           estimateLow: estimate.low,
           estimateHigh: estimate.high,
-        }),
-      }).catch(console.error);
-
-      // Meta Pixel Lead event
-      if (typeof window !== "undefined" && (window as any).fbq) {
-        (window as any).fbq("track", "Lead");
-      }
+        });
 
       addBotEstimate(
         "Based on what you've shared, here's an estimate of what your TCPA claim could be worth:",
