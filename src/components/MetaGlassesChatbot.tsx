@@ -1,5 +1,6 @@
 "use client";
 
+import { submitLead, META_GLASSES_PIXEL_ID } from "@/lib/metaPixel";
 import { useState, useRef, useEffect, FormEvent } from "react";
 
 export const META_GLASSES_MAX_ADVANCE = 300;
@@ -240,17 +241,12 @@ export default function MetaGlassesChatbot({
     setLeadData(finalData);
     setStep("submitting");
 
-    fetch("/api/meta-glasses-leads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...finalData, maxAdvance: META_GLASSES_MAX_ADVANCE }),
-    }).catch(console.error);
-
-    // Meta Pixel Lead event
-    const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
-    if (typeof fbq === "function") {
-      fbq("track", "Lead");
-    }
+    // Fires the Meta glasses pixel Lead event only once the lead is saved.
+    submitLead(
+      "/api/meta-glasses-leads",
+      { ...finalData, maxAdvance: META_GLASSES_MAX_ADVANCE },
+      META_GLASSES_PIXEL_ID
+    );
 
     setIsTyping(true);
     setTimeout(() => {

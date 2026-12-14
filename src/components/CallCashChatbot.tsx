@@ -1,5 +1,6 @@
 "use client";
 
+import { submitLead } from "@/lib/metaPixel";
 import { useState, useRef, useEffect, FormEvent } from "react";
 import {
   calculateCallCashEstimate,
@@ -252,20 +253,11 @@ export default function CallCashChatbot({
 
       const estimate = calculateCallCashEstimate(finalData);
 
-      fetch("/api/call-cash-leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      submitLead("/api/call-cash-leads", {
           ...finalData,
           estimateLow: estimate.low,
           estimateHigh: estimate.high,
-        }),
-      }).catch(console.error);
-
-      // Meta Pixel Lead event
-      if (typeof window !== "undefined" && (window as any).fbq) {
-        (window as any).fbq("track", "Lead");
-      }
+        });
 
       addBotEstimate(
         "Based on what you've shared, here's an estimate of the cash advance you may qualify for on your TCPA case:",

@@ -62,11 +62,16 @@ export async function POST(request: NextRequest) {
         `Follow up ASAP!`,
       ].join("\n");
 
-      await client.messages.create({
-        body: messageBody,
-        from: fromNumber,
-        to: toNumber,
-      });
+      try {
+        await client.messages.create({
+          body: messageBody,
+          from: fromNumber,
+          to: toNumber,
+        });
+      } catch (smsError) {
+        // An SMS failure must never stop the lead reaching the CRM.
+        console.error("SMS notification failed:", smsError);
+      }
     } else {
       console.warn(
         "Twilio credentials not configured. SMS notification skipped."
@@ -91,7 +96,7 @@ export async function POST(request: NextRequest) {
 
     // Send lead data to Zapier webhook
     try {
-      await fetch("https://hooks.zapier.com/hooks/catch/17690982/u0uhrm5/", {
+      const webhookRes = await fetch("https://hooks.zapier.com/hooks/catch/17690982/u0uhrm5/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -114,8 +119,16 @@ export async function POST(request: NextRequest) {
           estimateHigh,
         }),
       });
+      if (!webhookRes.ok) {
+        throw new Error(`Webhook responded ${webhookRes.status}`);
+      }
     } catch (zapierError) {
       console.error("Failed to send TCPA lead to Zapier:", zapierError);
+      // Tell the browser so it does not count a Lead that never arrived.
+      return NextResponse.json(
+        { error: "Failed to deliver lead" },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({ success: true });
