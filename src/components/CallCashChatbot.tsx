@@ -3,10 +3,10 @@
 import { submitLead } from "@/lib/metaPixel";
 import { useState, useRef, useEffect, FormEvent } from "react";
 import {
-  calculateCallCashEstimate,
+  checkCallCashQualification,
   CallCashLeadData,
-  CallCashEstimateResult,
-} from "@/lib/callCashEstimateCalculator";
+  CallCashQualificationResult,
+} from "@/lib/callCashQualification";
 
 type Step =
   | "greeting"
@@ -20,15 +20,14 @@ type Step =
   | "name"
   | "email"
   | "consent"
-  | "calculating"
-  | "estimate"
+  | "checking"
+  | "result"
   | "done";
 
 interface Message {
   role: "bot" | "user";
   text: string;
-  isEstimate?: boolean;
-  estimateData?: CallCashEstimateResult;
+  result?: CallCashQualificationResult;
 }
 
 interface CallCashChatbotProps {
@@ -37,7 +36,7 @@ interface CallCashChatbotProps {
 }
 
 const GREETING =
-  "Hi there! I'm Callie, your advance assistant at Call Cash.\n\nIf a company has been hitting your phone with spam texts or robocalls, you may have a TCPA case — and we can get you a cash advance on it now, up to $1,000 after underwriting.\n\nI'll ask you a few quick questions to see what you could qualify for. First, what is the phone number that you received the messages at?";
+  "Hi there! I'm Callie, your assistant at Call Cash.\n\nIf a company has been hitting your phone with spam texts or robocalls, you may have a claim under the Telephone Consumer Protection Act (TCPA).\n\nI'll ask you a few quick questions to see if you qualify. First, what is the phone number that you received the messages at?";
 
 export default function CallCashChatbot({
   isOpen,
@@ -73,8 +72,8 @@ export default function CallCashChatbot({
       inputRef.current &&
       step !== "callOrText" &&
       step !== "consent" &&
-      step !== "calculating" &&
-      step !== "estimate" &&
+      step !== "checking" &&
+      step !== "result" &&
       step !== "done"
     ) {
       inputRef.current.focus();
@@ -90,12 +89,12 @@ export default function CallCashChatbot({
     }, 800 + Math.random() * 600);
   };
 
-  const addBotEstimate = (text: string, estimateData: CallCashEstimateResult) => {
+  const addBotResult = (text: string, result: CallCashQualificationResult) => {
     setIsTyping(true);
     setTimeout(() => {
       setMessages((prev) => [
         ...prev,
-        { role: "bot", text, isEstimate: true, estimateData },
+        { role: "bot", text, result },
       ]);
       setStep("done");
       setIsTyping(false);
@@ -176,7 +175,7 @@ export default function CallCashChatbot({
       case "name":
         setLeadData((prev) => ({ ...prev, name: userInput }));
         addBotMessage(
-          `Nice to meet you, ${userInput}! What's the best email address to send your advance details to?`,
+          `Nice to meet you, ${userInput}! What's the best email address to reach you at?`,
           "email"
         );
         break;
@@ -191,7 +190,7 @@ export default function CallCashChatbot({
         }
         setLeadData((prev) => ({ ...prev, email: userInput }));
         addBotMessage(
-          "Last thing before your estimate: do you agree to be contacted by Call Cash about your advance — by phone, text, and email, including through automated or AI-assisted systems? Message and data rates may apply, and you can reply STOP at any time to opt out.",
+          "Last thing before I check if you qualify: do you agree to be contacted by Call Cash about your claim — by phone, text, and email, including through automated or AI-assisted systems? Message and data rates may apply, and you can reply STOP at any time to opt out.",
           "consent"
         );
         break;
@@ -238,7 +237,7 @@ export default function CallCashChatbot({
     };
 
     setLeadData(finalData);
-    setStep("calculating");
+    setStep("checking");
 
     setIsTyping(true);
     setTimeout(() => {
@@ -246,22 +245,23 @@ export default function CallCashChatbot({
         ...prev,
         {
           role: "bot",
-          text: `Thanks for sharing all of that, ${finalData.name}! Let me review what you could qualify for...`,
+          text: `Thanks for sharing all of that, ${finalData.name}! Let me check whether you qualify...`,
         },
       ]);
       setIsTyping(false);
 
-      const estimate = calculateCallCashEstimate(finalData);
+      const result = checkCallCashQualification(finalData);
 
       submitLead("/api/call-cash-leads", {
-          ...finalData,
-          estimateLow: estimate.low,
-          estimateHigh: estimate.high,
-        });
+        ...finalData,
+        qualified: result.qualified,
+      });
 
-      addBotEstimate(
-        "Based on what you've shared, here's an estimate of the cash advance you may qualify for on your TCPA case:",
-        estimate
+      addBotResult(
+        result.qualified
+          ? "Good news — based on what you've shared, you qualify! A member of our team will reach out shortly to go over next steps."
+          : "Thanks for your time. Based on what you've shared, you don't appear to qualify right now.",
+        result
       );
     }, 1000);
   };
@@ -366,24 +366,38 @@ export default function CallCashChatbot({
                   }`}
                 >
                   {msg.text}
-                  {msg.isEstimate && msg.estimateData && (
-                    <div className="mt-3 rounded-xl border border-green-200 bg-green-50 p-4">
-                      <div className="mb-1 text-xs font-medium uppercase tracking-wider text-green-600">
-                        Estimated Cash Advance
-                      </div>
-                      <div className="text-2xl font-bold text-gray-900">
-                        ${msg.estimateData.low.toLocaleString()} &mdash; ${msg.estimateData.high.toLocaleString()}
+                  {msg.result && (
+                    <div
+                      className={`mt-3 rounded-xl border p-4 ${
+                        msg.result.qualified
+                          ? "border-green-200 bg-green-50"
+                          : "border-gray-200 bg-gray-50"
+                      }`}
+                    >
+                      <div
+                        className={`text-lg font-bold ${
+                          msg.result.qualified ? "text-green-700" : "text-gray-700"
+                        }`}
+                      >
+                        {msg.result.qualified ? "\u2713 You Qualify" : "You Don\u2019t Qualify Right Now"}
                       </div>
                       <div className="mt-2 space-y-1">
-                        {msg.estimateData.factors.map((f, fi) => (
-                          <div key={fi} className="flex items-start gap-1.5 text-xs text-green-700">
-                            <span className="mt-0.5">&#10003;</span>
-                            <span>{f}</span>
+                        {msg.result.reasons.map((r, ri) => (
+                          <div
+                            key={ri}
+                            className={`flex items-start gap-1.5 text-xs ${
+                              msg.result?.qualified ? "text-green-700" : "text-gray-600"
+                            }`}
+                          >
+                            <span className="mt-0.5">{msg.result?.qualified ? "\u2713" : "\u2022"}</span>
+                            <span>{r}</span>
                           </div>
                         ))}
                       </div>
                       <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-700">
-                        This is only an estimate, not an offer of funding. Final advance amounts are decided after underwriting, typically within 48 hours, and are not guaranteed.
+                        {msg.result.qualified
+                          ? "This is a preliminary check based on what you told us, not legal advice or a guarantee of any outcome. Your claim will be reviewed in more detail."
+                          : "If they keep contacting you, save the messages and chat with us again — more messages may change the result."}
                       </div>
                     </div>
                   )}
@@ -450,9 +464,9 @@ export default function CallCashChatbot({
                   Start a new conversation
                 </button>
               </div>
-            ) : step === "calculating" ? (
+            ) : step === "checking" ? (
               <div className="py-2 text-center text-sm text-gray-400">
-                Reviewing your advance...
+                Checking if you qualify...
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="flex gap-2">

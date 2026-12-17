@@ -6,8 +6,8 @@ export interface BrandConfig {
   phoneHref: string;
   homeHref: string;
   // "lawfirm" = provides legal services; "funding" = provides cash advances;
-  // "leadgen" = connects people with attorneys / funding.
-  kind: "lawfirm" | "funding";
+  // "leadgen" = screens TCPA claims and connects people with attorneys.
+  kind: "lawfirm" | "funding" | "leadgen";
   // Short description of what the client is seeking (used in copy).
   matter: string; // e.g. "your TCPA claim", "your case", "a cash advance"
   // Governing-law state for the Terms. Defaults to "Florida".
@@ -26,6 +26,13 @@ export function getPrivacyContent(cfg: BrandConfig): {
           "With the attorneys and staff of our firm who review and handle your matter.",
           "With service providers that help us operate our website and communicate with you, such as hosting, analytics, and text/email messaging providers.",
           "With co-counsel or other professionals where appropriate to evaluate or pursue your matter.",
+          "When required by law, subpoena, or to protect our legal rights.",
+        ]
+      : cfg.kind === "leadgen"
+      ? [
+          "With law firms and attorneys who may evaluate or pursue your claim.",
+          "With service providers that help us operate our website and communicate with you, such as hosting, analytics, and text/email messaging providers.",
+          "With affiliates and business partners involved in providing the services you requested.",
           "When required by law, subpoena, or to protect our legal rights.",
         ]
       : [
@@ -126,6 +133,14 @@ export function getTermsContent(cfg: BrandConfig): {
             `${cfg.brand} is a law firm that assists individuals with claims under the Telephone Consumer Protection Act (TCPA) and related matters. The information on this website is provided for general informational purposes and does not constitute legal advice.`,
           ],
         }
+      : cfg.kind === "leadgen"
+      ? {
+          heading: "About Our Services",
+          body: [
+            `${cfg.brand} helps individuals find out whether they may have a claim under the Telephone Consumer Protection Act (TCPA) and may connect them with independent law firms or attorneys who can evaluate it. ${cfg.brand} does not provide loans, cash advances, or funding of any kind.`,
+            `${cfg.brand} is not a law firm and does not provide legal advice or legal representation. Nothing on this website should be interpreted as legal advice.`,
+          ],
+        }
       : {
           heading: "About Our Services",
           body: [
@@ -150,7 +165,14 @@ export function getTermsContent(cfg: BrandConfig): {
           ],
         };
 
-  const noGuaranteeSection: LegalSection = {
+  const noGuaranteeSection: LegalSection = cfg.kind === "leadgen"
+    ? {
+        heading: "Eligibility Checks and No Guarantee of Outcome",
+        body: [
+          "Any eligibility result given by our chat assistant is a preliminary screening based only on the information you provide. It is not legal advice and is not a promise, guarantee, or prediction that any attorney will take your claim or that you will recover anything. The outcome of any claim depends on facts and circumstances that vary case by case.",
+        ],
+      }
+    : {
     heading: "Estimates and No Guarantee of Outcome",
     body: [
       cfg.kind === "funding"

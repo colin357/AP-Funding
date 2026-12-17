@@ -3,15 +3,15 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Call Cash | Cash Advances on Your TCPA Case",
+  title: "Call Cash | Find Out If You Have a TCPA Claim",
   description:
-    "Have a TCPA case from spam texts or robocalls? Call Cash gets you a pre-settlement cash advance — up to $1,000 after underwriting, with funding decisions in 48 hours. Non-recourse: you only pay it back if your case wins.",
+    "Getting spam texts or robocalls? Chat with Callie to find out in under 2 minutes if you qualify for a claim under the Telephone Consumer Protection Act (TCPA). Free, with no obligation.",
   keywords: [
-    "TCPA cash advance",
-    "pre-settlement funding TCPA",
-    "lawsuit cash advance",
-    "spam text lawsuit funding",
-    "robocall settlement advance",
+    "TCPA claim",
+    "spam text lawsuit",
+    "robocall lawsuit",
+    "do I qualify for a TCPA claim",
+    "Telephone Consumer Protection Act",
     "Call Cash",
   ],
 };
