@@ -7,8 +7,8 @@ const cfg: BrandConfig = {
   phone: "(954) 320-0708",
   phoneHref: "tel:+19543200708",
   homeHref: "/",
-  kind: "funding",
-  matter: "your cash advance request",
+  kind: "leadgen",
+  matter: "your TCPA claim inquiry",
 };
 
 export const metadata: Metadata = {

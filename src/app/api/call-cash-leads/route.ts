@@ -16,8 +16,7 @@ export async function POST(request: NextRequest) {
       messageCount,
       companyPhone,
       consent,
-      estimateLow,
-      estimateHigh,
+      qualified,
     } = body;
 
     // Validate required fields
@@ -51,7 +50,7 @@ export async function POST(request: NextRequest) {
         `Est. # of messages: ${messageCount}`,
         `Spammer's number: ${companyPhone}`,
         `Consent to contact: ${consent ? "Yes" : "No"}`,
-        `Estimated Advance: $${estimateLow?.toLocaleString()} - $${estimateHigh?.toLocaleString()}`,
+        `Qualified: ${qualified ? "Yes" : "No"}`,
         ``,
         `Follow up ASAP!`,
       ].join("\n");
@@ -82,6 +81,7 @@ export async function POST(request: NextRequest) {
           messageCount,
         companyPhone,
           consent,
+        qualified,
       });
     }
 
@@ -102,9 +102,8 @@ export async function POST(request: NextRequest) {
               customerHistory,
               messageCount,
           companyPhone,
-              consent,
-          estimateLow,
-          estimateHigh,
+          consent,
+          qualified,
         }),
       });
       if (!webhookRes.ok) {

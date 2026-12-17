@@ -1,8 +1,6 @@
-// Meta pixel IDs. The root layout loads MAIN on every page; /meta-glasses also
-// loads its own campaign pixel. Plain fbq("track", ...) sends an event to every
-// pixel on the page, so always name the pixel with trackSingle.
+// Meta pixel ID. The root layout loads it on every page. Always name the pixel
+// with trackSingle so a campaign pixel added later doesn't double-count.
 export const MAIN_PIXEL_ID = "595328026290251";
-export const META_GLASSES_PIXEL_ID = "720948125834211";
 
 // Fire a Lead event only after the server confirms the lead was delivered to
 // the CRM, so Meta's lead count matches the leads that actually come in.
